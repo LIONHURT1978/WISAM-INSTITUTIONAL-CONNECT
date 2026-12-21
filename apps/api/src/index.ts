@@ -47,7 +47,7 @@ app.setErrorHandler((error, _request, reply) => {
   app.log.error(error);
   return reply.code(500).send({
     error: "INTERNAL_SERVER_ERROR",
-    message: config.NODE_ENV === "production" ? "حدث خطأ داخلي." : error.message
+    message: config.NODE_ENV === "production" ? "حدث خطأ داخلي." : (error instanceof Error ? error.message : String(error))
   });
 });
 
