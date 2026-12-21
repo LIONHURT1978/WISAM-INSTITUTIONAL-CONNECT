@@ -85,4 +85,74 @@ export async function registerAdminRoutes(app: FastifyInstance) {
       throw error;
     }
   });
+
+  app.get("/admin/permissions", { preHandler: requireSuperAdmin }, async () => {
+    const result = await pool.query("SELECT id, code, description FROM permissions ORDER BY code");
+    return { permissions: result.rows };
+  });
+
+  app.get("/admin/roles", { preHandler: requireSuperAdmin }, async (request) => {
+    const result = await pool.query(
+      `SELECT r.id, r.name, r.description,
+        COALESCE(json_agg(json_build_object('id', p.id, 'code', p.code, 'description', p.description))
+          FILTER (WHERE p.id IS NOT NULL), '[]'::json) AS permissions
+       FROM roles r
+       LEFT JOIN role_permissions rp ON rp.role_id = r.id
+       LEFT JOIN permissions p ON p.id = rp.permission_id
+       WHERE r.organization_id = $1
+       GROUP BY r.id ORDER BY r.name`,
+      [request.user.organizationId]
+    );
+    return { roles: result.rows };
+  });
+
+  app.post("/admin/roles", { preHandler: requireSuperAdmin }, async (request, reply) => {
+    const parsed = z.object({
+      name: z.string().trim().min(2).max(100),
+      description: z.string().trim().max(500).optional(),
+      permissionIds: z.array(z.string().uuid()).max(100).default([])
+    }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "VALIDATION_ERROR", details: parsed.error.flatten() });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const role = await client.query(
+        "INSERT INTO roles (organization_id, name, description) VALUES ($1, $2, $3) RETURNING id, name, description",
+        [request.user.organizationId, parsed.data.name, parsed.data.description ?? null]
+      );
+      for (const permissionId of parsed.data.permissionIds) {
+        const permission = await client.query("SELECT id FROM permissions WHERE id = $1", [permissionId]);
+        if (!permission.rowCount) {
+          await client.query("ROLLBACK");
+          return reply.code(400).send({ error: "INVALID_PERMISSION", permissionId });
+        }
+        await client.query("INSERT INTO role_permissions (role_id, permission_id) VALUES ($1, $2)", [role.rows[0].id, permissionId]);
+      }
+      await client.query(
+        "INSERT INTO audit_events (organization_id, actor_user_id, action, target_type, target_id) VALUES ($1, $2, 'role.created', 'role', $3)",
+        [request.user.organizationId, request.user.sub, role.rows[0].id]
+      );
+      await client.query("COMMIT");
+      return reply.code(201).send({ role: role.rows[0] });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      if ((error as { code?: string }).code === "23505") return reply.code(409).send({ error: "ROLE_EXISTS" });
+      request.log.error(error);
+      return reply.code(500).send({ error: "ROLE_CREATE_FAILED" });
+    } finally { client.release(); }
+  });
+
+  app.get("/admin/audit", { preHandler: requireSuperAdmin }, async (request) => {
+    const result = await pool.query(
+      `SELECT a.id, a.action, a.target_type, a.target_id, a.metadata, a.created_at,
+        u.username AS actor_username, u.display_name AS actor_display_name
+       FROM audit_events a
+       LEFT JOIN users u ON u.id = a.actor_user_id
+       WHERE a.organization_id = $1
+       ORDER BY a.created_at DESC LIMIT 100`,
+      [request.user.organizationId]
+    );
+    return { events: result.rows };
+  });
+
 }
