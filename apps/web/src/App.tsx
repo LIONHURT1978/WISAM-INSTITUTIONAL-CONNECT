@@ -111,10 +111,10 @@ export default function App() {
           {bootstrapRequired === false && <p className="auth-footnote"><ShieldCheck size={15} /> إنشاء حسابات الموظفين يتم حصراً بواسطة مدير النظام.</p>}
           {bootstrapRequired === true && <p className="auth-footnote"><ShieldCheck size={15} /> التهيئة متاحة مرة واحدة فقط، ولا يوجد تسجيل ذاتي للموظفين.</p>}
           <details className="server-config">
-            <summary>إعداد عنوان خادم المؤسسة</summary>
-            <label>عنوان API المركزي<input dir="ltr" value={apiBaseUrl} onChange={(event) => setApiBaseUrl(event.target.value)} placeholder="https://server.example.com" /></label>
+            <summary>إعداد عنوان خادم المؤسسة المحلي</summary>
+            <label>عنوان API المحلي<input dir="ltr" value={apiBaseUrl} onChange={(event) => setApiBaseUrl(event.target.value)} placeholder="http://192.168.1.10:4000" /></label>
             <button type="button" className="secondary-button" onClick={saveServerAddress}>حفظ عنوان الخادم</button>
-            <small>اترك الحقل فارغاً لاستخدام نفس عنوان الموقع. يتطلب الخادم البعيد اتصال HTTPS.</small>
+            <small>أدخل عنوان IP للحاسوب الرئيسي، مثال http://192.168.1.10:4000. استخدم HTTP داخل شبكة المؤسسة الخاصة فقط.</small>
           </details>
           {bootstrapRequired === false && <div className="auth-switch">WISAM INSTITUTIONAL CONNECT · نظام مؤسسي</div>}
         </div>
