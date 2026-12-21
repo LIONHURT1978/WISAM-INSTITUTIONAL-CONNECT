@@ -71,11 +71,15 @@ export async function registerSyncRoutes(app: FastifyInstance) {
       }
       for (const operation of parsed.data.operations) {
         const duplicate = await client.query(
-          "SELECT status, result FROM sync_operations WHERE id = $1 AND device_id = $2 AND user_id = $3",
-          [operation.id, parsed.data.deviceId, request.user.sub]
+          "SELECT status, result, device_id, user_id FROM sync_operations WHERE id = $1",
+          [operation.id]
         );
         if (duplicate.rowCount) {
-          outcomes.push({ id: operation.id, status: duplicate.rows[0].status, messageId: duplicate.rows[0].result?.messageId });
+          if (duplicate.rows[0].device_id !== parsed.data.deviceId || duplicate.rows[0].user_id !== request.user.sub) {
+            outcomes.push({ id: operation.id, status: "rejected", reason: "OPERATION_ID_CONFLICT" });
+          } else {
+            outcomes.push({ id: operation.id, status: duplicate.rows[0].status, messageId: duplicate.rows[0].result?.messageId });
+          }
           continue;
         }
         const conversation = await client.query(
@@ -158,7 +162,10 @@ export async function registerSyncRoutes(app: FastifyInstance) {
       const highWater = await client.query("SELECT COALESCE(MAX(id),0)::bigint AS cursor FROM sync_events WHERE organization_id = $1", [request.user.organizationId]);
       const result = await client.query(
         `SELECT e.id, e.event_type, e.entity_id,
-           e.payload || jsonb_build_object('message', e.payload->'message' || jsonb_build_object('sender_name', sender.display_name)) AS payload,
+           e.payload || jsonb_build_object('message', e.payload->'message' || jsonb_build_object(
+             'sender_name', sender.display_name,
+             'attachments', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', f.id, 'name', f.original_name, 'size', f.size_bytes, 'mediaType', f.media_type)) FROM message_attachments ma JOIN file_objects f ON f.id = ma.file_id WHERE ma.message_id = m.id), '[]'::jsonb)
+           )) AS payload,
            e.created_at
          FROM sync_events e
          JOIN conversation_members cm ON cm.conversation_id = e.conversation_id
