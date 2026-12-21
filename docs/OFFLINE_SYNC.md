@@ -34,3 +34,9 @@ Messages and audit events are append-only. They must not be overwritten by last-
 ## File exchange
 
 Files are chunked and hashed. Transfer metadata is authorized before bytes are accepted. Direct peer transfer requires authenticated signaling and an explicit fallback to a relay. The relay enforces quotas, expiry, access checks, and malware-scanning policy. Do not promise direct connectivity across all networks.
+
+## Desktop local storage milestone
+
+The Windows Tauri shell now creates a per-Windows-user SQLite database. Outbox operations, cached message payloads and sync metadata are encrypted with AES-256-GCM. The random data key is protected by Windows DPAPI for the current Windows user. The React offline-store adapter uses the Tauri native commands when running inside the desktop shell, and falls back to IndexedDB in an ordinary browser.
+
+The desktop local database is device-local and is not a shared database. Local attachments are not yet stored in SQLite or an encrypted file vault. Offline sign-in after closing/restarting the application is not yet implemented; the user must first establish an online authenticated session. The server URL is configured through the sign-in screen or `VITE_API_BASE_URL` at build time.
