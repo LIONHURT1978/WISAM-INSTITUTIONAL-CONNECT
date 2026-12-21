@@ -19,5 +19,5 @@ New-NetFirewallRule `
   -Profile Private `
   -Enabled True | Out-Null
 
-Write-Host "تم إعداد جدار الحماية: TCP/$port مسموح من الشبكة المحلية فقط على ملف Private." -ForegroundColor Green
-Write-Host "تأكد من أن شبكة Windows مضبوطة على Private، ولا تفعّل Port Forwarding في الراوتر."
+Write-Host "Firewall configured: TCP/$port is allowed only from the local subnet on the Private profile." -ForegroundColor Green
+Write-Host "Ensure the Windows network profile is Private. Do not enable router port forwarding."
