@@ -1,0 +1,60 @@
+# Local development setup
+
+## Prerequisites
+
+- Node.js 22+
+- npm 10+
+- PostgreSQL 16+
+- Git
+
+## Prepare the database
+
+Create a database named `wisam_institutional_connect`, then apply migrations in numeric order:
+
+```bash
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0001_initial.sql
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0002_bootstrap_and_auth.sql
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0003_username_case_insensitive.sql
+```
+
+Use a dedicated PostgreSQL role with only the permissions the service needs for production.
+
+## Configure API
+
+Copy `.env.example` to `apps/api/.env` and set the values. Use independently generated random secrets of at least 32 characters. Never commit the real `.env` file.
+
+Example secret generation with Node.js:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Set `DATABASE_URL` to the PostgreSQL connection string. The bootstrap setup secret is required only for first-run setup; keep it private and remove it from the service environment after the administrator is created.
+
+## Install and run
+
+From the repository root:
+
+```bash
+npm install
+npm run dev --workspace @wisam-connect/api
+```
+
+In a second terminal:
+
+```bash
+npm run dev --workspace @wisam-connect/web
+```
+
+Open `http://localhost:5173`. The web development server proxies API requests to `http://127.0.0.1:4000`.
+
+## First-run setup
+
+The setup screen appears only while `bootstrap_state.consumed_at` is null. Enter the configured one-time setup secret and create the institution's main administrator. Choose a password with at least 12 characters. Once created, bootstrap is closed by the database guard.
+
+## Important limitations of this development milestone
+
+- The current login uses short-lived 15-minute bearer tokens held in application memory. Refresh-token rotation, persistent device sessions, and revocation lists are not implemented yet.
+- Employee/department administration endpoints exist, but the web dashboard does not yet provide their complete management screens.
+- TLS, production hosting, migrations automation, Windows packaging, offline SQLite storage, peer-to-peer file transfer, and synchronization are not implemented yet.
+- This repository has not yet been built or tested on a Windows machine. Treat it as development software, not production-ready software.
