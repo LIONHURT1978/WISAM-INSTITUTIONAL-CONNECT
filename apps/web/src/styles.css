@@ -189,3 +189,6 @@ footer{text-align:center;color:#a1aab7;font-size:9px;padding:28px 0 4px}footer s
 .file-security-note svg{flex-shrink:0;color:#4c77b9}
 @media(max-width:850px){.messaging-layout{grid-template-columns:245px minmax(0,1fr)}}
 @media(max-width:650px){.messaging-layout{grid-template-columns:1fr;height:auto;min-height:0}.messaging-sidebar{max-height:360px;border-left:0;border-bottom:1px solid #edf0f5}.conversation-list{max-height:135px}.contact-list{max-height:130px}.chat-panel{height:500px}.messaging-header{align-items:flex-start}.files-toolbar{flex-wrap:wrap}.file-search{order:3;max-width:none;flex-basis:100%}.file-count{margin-right:auto}}
+
+.sync-status{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:9px}
+.sync-status.online{color:#23845d}.sync-status.offline{color:#b7791f}
