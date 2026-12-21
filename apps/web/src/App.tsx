@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminWorkspace from "./AdminWorkspace";
+import MessagingWorkspace from "./MessagingWorkspace";
+import FilesWorkspace from "./FilesWorkspace";
 import {
   Activity, Archive, Bell, Building2, ChevronDown, FileText,
   LayoutDashboard, LogOut, Menu, MessageSquare, Search, Settings,
@@ -145,8 +147,12 @@ export default function App() {
                 <article className="panel security-panel"><div className="panel-title"><div><h3>الأمان والاتصال</h3><p>حالة مكونات البيئة</p></div><ShieldCheck size={20} /></div><div className="security-state"><span className="state-indicator" /><div><b>الخدمات الأساسية متصلة</b><small>تم التحقق من الجلسة مع الخادم</small></div></div><div className="security-item"><span>المصادقة</span><b>مفعلة</b></div><div className="security-item"><span>التحكم الإداري</span><b>مدير رئيسي فقط</b></div><div className="security-item"><span>المراسلات والمزامنة</span><b>قيد التطوير</b></div></article>
               </div>
             </>
+          ) : active === "messages" ? (
+            <MessagingWorkspace token={token} currentUserId={user.id} />
+          ) : active === "files" ? (
+            <FilesWorkspace token={token} />
           ) : (
-            <div className="admin-panel feature-placeholder"><div className="admin-panel-title"><MessageSquare size={20}/><div><b>{active === "messages" ? "مركز المراسلات" : "مركز تبادل الملفات"}</b><span>هذه الوحدة ضمن المرحلة التالية من التطوير.</span></div></div><p>سيتم ربط هذه الوحدة بخدمات الخادم وقاعدة البيانات قبل إعلان جاهزيتها.</p></div>
+            <div className="admin-panel feature-placeholder"><div className="admin-panel-title"><MessageSquare size={20}/><div><b>الوحدة غير متاحة</b><span>هذه الوحدة قيد التطوير.</span></div></div></div>
           )}
           <footer>WISAM INSTITUTIONAL CONNECT <span>•</span> نظام مؤسسي للتراسل وتبادل الملفات</footer>
         </section>
