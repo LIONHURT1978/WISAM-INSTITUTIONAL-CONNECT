@@ -3,7 +3,7 @@ import { Plus, RefreshCw, ShieldCheck, Users, Building2, KeyRound, ClipboardList
 
 type Section = "departments" | "employees" | "audit" | "settings";
 type Department = { id: string; name: string; code: string | null; created_at: string };
-type Employee = { id: string; username: string; display_name: string; department_id: string | null; is_active: boolean; is_super_admin: boolean; created_at: string };
+type Employee = { id: string; username: string; display_name: string; department_id: string | null; is_active: boolean; is_super_admin: boolean; created_at: string; roles?: { id: string; name: string }[] };
 type Permission = { id: string; code: string; description: string };
 type Role = { id: string; name: string; description: string | null; permissions: Permission[] };
 type AuditEvent = { id: string; action: string; target_type: string | null; target_id: string | null; created_at: string; actor_username: string | null; actor_display_name: string | null };
@@ -29,7 +29,7 @@ export default function AdminWorkspace({ section, token }: { section: Section; t
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [employeeForm, setEmployeeForm] = useState({ username: "", displayName: "", password: "", departmentId: "" });
+  const [employeeForm, setEmployeeForm] = useState({ username: "", displayName: "", password: "", departmentId: "", roleIds: [] as string[] });
   const [departmentForm, setDepartmentForm] = useState({ name: "", code: "" });
   const [roleForm, setRoleForm] = useState({ name: "", description: "", permissionIds: [] as string[] });
 
@@ -74,9 +74,9 @@ export default function AdminWorkspace({ section, token }: { section: Section; t
         displayName: employeeForm.displayName,
         password: employeeForm.password,
         departmentId: employeeForm.departmentId || null,
-        roleIds: []
+        roleIds: employeeForm.roleIds
       });
-      setEmployeeForm({ username: "", displayName: "", password: "", departmentId: "" });
+      setEmployeeForm({ username: "", displayName: "", password: "", departmentId: "", roleIds: [] });
       setNotice("تم إنشاء حساب الموظف بنجاح.");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحساب."); }
@@ -134,13 +134,14 @@ export default function AdminWorkspace({ section, token }: { section: Section; t
             <label>اسم الموظف<input required minLength={2} value={employeeForm.displayName} onChange={e => setEmployeeForm({...employeeForm,displayName:e.target.value})}/></label>
             <label>كلمة المرور المؤقتة<input required minLength={12} type="password" value={employeeForm.password} onChange={e => setEmployeeForm({...employeeForm,password:e.target.value})}/></label>
             <label>القسم<select value={employeeForm.departmentId} onChange={e => setEmployeeForm({...employeeForm,departmentId:e.target.value})}><option value="">دون قسم حالياً</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+            <div className="employee-role-picker"><b>الأدوار الوظيفية</b><div>{roles.map(role=><label key={role.id}><input type="checkbox" checked={employeeForm.roleIds.includes(role.id)} onChange={e=>setEmployeeForm({...employeeForm,roleIds:e.target.checked?[...employeeForm.roleIds,role.id]:employeeForm.roleIds.filter(id=>id!==role.id)})}/>{role.name}</label>)}{!roles.length&&<small>أنشئ الأدوار أولاً من صفحة الأدوار والصلاحيات.</small>}</div></div>
             <button className="primary-button admin-submit" disabled={busy}><Plus size={16}/> إنشاء الحساب</button>
           </form>
         </div>
         <div className="admin-panel"><div className="admin-panel-title"><Users size={18}/><div><b>حسابات الموظفين</b><span>{employees.length} حساباً</span></div></div>
-          <div className="table-wrap"><table className="admin-table"><thead><tr><th>الموظف</th><th>اسم المستخدم</th><th>القسم</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>
-            {employees.map(u=><tr key={u.id}><td>{u.display_name}{u.is_super_admin && <small className="role-tag">مدير رئيسي</small>}</td><td dir="ltr">{u.username}</td><td>{departments.find(d=>d.id===u.department_id)?.name || "—"}</td><td><span className={u.is_active?"status-pill active":"status-pill inactive"}>{u.is_active?"فعال":"معطل"}</span></td><td>{!u.is_super_admin && <button className="table-action" disabled={busy} onClick={()=>void toggleEmployee(u)}>{u.is_active?"تعطيل":"تفعيل"}</button>}</td></tr>)}
-            {!employees.length && <tr><td colSpan={5} className="empty-cell">لا توجد حسابات موظفين بعد.</td></tr>}
+          <div className="table-wrap"><table className="admin-table"><thead><tr><th>الموظف</th><th>اسم المستخدم</th><th>القسم</th><th>الأدوار</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>
+            {employees.map(u=><tr key={u.id}><td>{u.display_name}{u.is_super_admin && <small className="role-tag">مدير رئيسي</small>}</td><td dir="ltr">{u.username}</td><td>{departments.find(d=>d.id===u.department_id)?.name || "—"}</td><td>{u.roles?.map(r=>r.name).join("، ") || "—"}</td><td><span className={u.is_active?"status-pill active":"status-pill inactive"}>{u.is_active?"فعال":"معطل"}</span></td><td>{!u.is_super_admin && <button className="table-action" disabled={busy} onClick={()=>void toggleEmployee(u)}>{u.is_active?"تعطيل":"تفعيل"}</button>}</td></tr>)}
+            {!employees.length && <tr><td colSpan={6} className="empty-cell">لا توجد حسابات موظفين بعد.</td></tr>}
           </tbody></table></div>
         </div>
         <div className="admin-panel"><div className="admin-panel-title"><KeyRound size={18}/><div><b>الأدوار المتاحة</b><span>الأدوار المعرفة في النظام</span></div></div><div className="role-chips">{roles.map(r=><span key={r.id}>{r.name} · {r.permissions.length} صلاحيات</span>)}{!roles.length&&<small>لم تتم إضافة أدوار بعد.</small>}</div></div>
