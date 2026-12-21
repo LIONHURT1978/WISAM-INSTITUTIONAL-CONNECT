@@ -1,3 +1,4 @@
+import { apiUrl } from "./apiUrl";
 import { FormEvent, useEffect, useState } from "react";
 import { Plus, RefreshCw, ShieldCheck, Users, Building2, KeyRound, ClipboardList } from "lucide-react";
 
@@ -9,7 +10,7 @@ type Role = { id: string; name: string; description: string | null; permissions:
 type AuditEvent = { id: string; action: string; target_type: string | null; target_id: string | null; created_at: string; actor_username: string | null; actor_display_name: string | null };
 
 async function request<T>(path: string, token: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
