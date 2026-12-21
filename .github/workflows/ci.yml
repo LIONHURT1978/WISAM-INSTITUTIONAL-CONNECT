@@ -41,6 +41,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate PowerShell 5.1 compatibility
+        shell: powershell
+        run: |
+          Get-ChildItem "scripts/windows/*.ps1" | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              throw "Windows PowerShell 5.1 syntax validation failed for $($_.Name)"
+            }
+          }
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
