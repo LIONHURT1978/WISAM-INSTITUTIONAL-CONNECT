@@ -50,11 +50,22 @@ finally {
 $postgresPassword = $null
 $env:PGPASSWORD = $dbPassword
 try {
-  $migrationFiles = Get-ChildItem (Join-Path $projectRoot "database/migrations") -Filter "*.sql" | Sort-Object Name
-  if (-not $migrationFiles -or $migrationFiles.Count -lt 1) { throw "لم يتم العثور على ملفات ترحيل قاعدة البيانات." }
+  # Keep a migration ledger so rerunning setup never reapplies existing SQL files.
+  Invoke-Psql @("-h","127.0.0.1","-U","wisam_app","-d","wisam_institutional_connect","-v","ON_ERROR_STOP=1","-c","CREATE TABLE IF NOT EXISTS wisam_schema_migrations (migration_name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now());")
+  $migrationFiles = @(Get-ChildItem (Join-Path $projectRoot "database/migrations") -Filter "*.sql" | Sort-Object Name)
+  if ($migrationFiles.Count -lt 1) { throw "لم يتم العثور على ملفات ترحيل قاعدة البيانات." }
   foreach ($migration in $migrationFiles) {
+    $migrationName = $migration.Name.Replace("'","''")
+    $applied = (& $script:PsqlPath "-h" "127.0.0.1" "-U" "wisam_app" "-d" "wisam_institutional_connect" "-tAc" "SELECT EXISTS (SELECT 1 FROM wisam_schema_migrations WHERE migration_name = '$migrationName');").Trim()
+    if ($LASTEXITCODE -ne 0) { throw "تعذر التحقق من سجل ترحيلات قاعدة البيانات." }
+    if ($applied -eq "t") {
+      Write-Host "Already applied: $($migration.Name)" -ForegroundColor DarkGray
+      continue
+    }
     Write-Host "Applying $($migration.Name)..." -ForegroundColor Cyan
-    Invoke-Psql @("-h","127.0.0.1","-U","wisam_app","-d","wisam_institutional_connect","-v","ON_ERROR_STOP=1","-f",$migration.FullName)
+    # Each migration is atomic: a failed migration is rolled back and is not marked applied.
+    Invoke-Psql @("-h","127.0.0.1","-U","wisam_app","-d","wisam_institutional_connect","-v","ON_ERROR_STOP=1","--single-transaction","-f",$migration.FullName)
+    Invoke-Psql @("-h","127.0.0.1","-U","wisam_app","-d","wisam_institutional_connect","-v","ON_ERROR_STOP=1","-c","INSERT INTO wisam_schema_migrations (migration_name) VALUES ('$migrationName') ON CONFLICT (migration_name) DO NOTHING;")
   }
 }
 finally { $env:PGPASSWORD = "" }
