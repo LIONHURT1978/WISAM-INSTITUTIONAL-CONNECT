@@ -157,10 +157,14 @@ export async function registerSyncRoutes(app: FastifyInstance) {
       await client.query("BEGIN");
       const highWater = await client.query("SELECT COALESCE(MAX(id),0)::bigint AS cursor FROM sync_events WHERE organization_id = $1", [request.user.organizationId]);
       const result = await client.query(
-        `SELECT e.id, e.event_type, e.entity_id, e.payload, e.created_at
+        `SELECT e.id, e.event_type, e.entity_id,
+           e.payload || jsonb_build_object('message', e.payload->'message' || jsonb_build_object('sender_name', sender.display_name)) AS payload,
+           e.created_at
          FROM sync_events e
          JOIN conversation_members cm ON cm.conversation_id = e.conversation_id
            AND cm.user_id = $2 AND cm.left_at IS NULL
+         JOIN messages m ON m.id = e.entity_id
+         JOIN users sender ON sender.id = m.sender_id
          WHERE e.organization_id = $1 AND e.id > $3
          ORDER BY e.id ASC LIMIT $4`,
         [request.user.organizationId, request.user.sub, parsed.data.cursor, parsed.data.limit]
