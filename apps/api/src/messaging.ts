@@ -187,6 +187,10 @@ export async function registerMessagingRoutes(app: FastifyInstance) {
       }
       await client.query("INSERT INTO audit_events (organization_id, actor_user_id, action, target_type, target_id) VALUES ($1, $2, 'message.sent', 'message', $3)",
         [request.user.organizationId, request.user.sub, parsed.data.id]);
+      await client.query(
+        "INSERT INTO sync_events (organization_id, conversation_id, event_type, entity_id, payload) VALUES ($1,$2,'message.created',$3,$4)",
+        [request.user.organizationId, params.data.conversationId, parsed.data.id, { message: { ...inserted.rows[0], attachments: parsed.data.attachmentIds } }]
+      );
       await client.query("COMMIT");
       return reply.code(201).send({ message: { ...inserted.rows[0], attachments: parsed.data.attachmentIds }, duplicate: false });
     } catch (error) {
