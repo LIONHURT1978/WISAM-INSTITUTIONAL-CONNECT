@@ -192,3 +192,10 @@ footer{text-align:center;color:#a1aab7;font-size:9px;padding:28px 0 4px}footer s
 
 .sync-status{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:9px}
 .sync-status.online{color:#23845d}.sync-status.offline{color:#b7791f}
+
+.server-config{margin-top:18px;padding-top:14px;border-top:1px solid #e8edf4;display:grid;gap:10px;text-align:right}
+.server-config summary{cursor:pointer;color:#53647a;font-size:12px;font-weight:700}
+.server-config label{display:grid;gap:6px;color:#526176;font-size:12px}
+.server-config input{width:100%;min-width:0;padding:10px 12px;border:1px solid #dce4ee;border-radius:9px;background:#fff;color:#172337;font:inherit}
+.server-config small{color:#7a8798;font-size:11px;line-height:1.7}
+.server-config .secondary-button{justify-self:start}
