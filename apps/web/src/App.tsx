@@ -3,7 +3,7 @@ import AdminWorkspace from "./AdminWorkspace";
 import MessagingWorkspace from "./MessagingWorkspace";
 import FilesWorkspace from "./FilesWorkspace";
 import {
-  Activity, Archive, Bell, Building2, ChevronDown, FileText,
+  Activity, Bell, Building2, ChevronDown, FileText,
   LayoutDashboard, LogOut, Menu, MessageSquare, Search, Settings,
   ShieldCheck, Users, Wifi
 } from "lucide-react";
