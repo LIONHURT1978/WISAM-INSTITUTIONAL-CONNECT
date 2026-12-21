@@ -1,3 +1,4 @@
+import { apiUrl, saveApiBaseUrl } from "./apiUrl";
 import { useEffect, useState } from "react";
 import AdminWorkspace from "./AdminWorkspace";
 import MessagingWorkspace from "./MessagingWorkspace";
@@ -21,7 +22,7 @@ const navigation: { id: Section; label: string; icon: typeof LayoutDashboard }[]
 ];
 
 async function api<T>(path: string, body?: unknown, token?: string): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method: body === undefined ? "GET" : "POST",
     headers: {
       "Content-Type": "application/json",
@@ -44,6 +45,7 @@ export default function App() {
   const [mode, setMode] = useState<"login" | "setup">("login");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [apiBaseUrl, setApiBaseUrl] = useState(localStorage.getItem("wisam.apiBaseUrl") || import.meta.env.VITE_API_BASE_URL || "");
   const [form, setForm] = useState({ setupSecret: "", organizationName: "", username: "", displayName: "", password: "" });
 
   useEffect(() => {
@@ -55,6 +57,15 @@ export default function App() {
       .catch(() => setError("تعذر الوصول إلى الخادم. تأكد من تشغيل خدمة API وتطبيق ترحيلات قاعدة البيانات."));
   }, []);
 
+  const saveServerAddress = () => {
+    try {
+      saveApiBaseUrl(apiBaseUrl);
+      setError("");
+      window.location.reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "عنوان الخادم غير صالح.");
+    }
+  };
   const submitAuth = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -99,6 +110,12 @@ export default function App() {
           </form>
           {bootstrapRequired === false && <p className="auth-footnote"><ShieldCheck size={15} /> إنشاء حسابات الموظفين يتم حصراً بواسطة مدير النظام.</p>}
           {bootstrapRequired === true && <p className="auth-footnote"><ShieldCheck size={15} /> التهيئة متاحة مرة واحدة فقط، ولا يوجد تسجيل ذاتي للموظفين.</p>}
+          <details className="server-config">
+            <summary>إعداد عنوان خادم المؤسسة</summary>
+            <label>عنوان API المركزي<input dir="ltr" value={apiBaseUrl} onChange={(event) => setApiBaseUrl(event.target.value)} placeholder="https://server.example.com" /></label>
+            <button type="button" className="secondary-button" onClick={saveServerAddress}>حفظ عنوان الخادم</button>
+            <small>اترك الحقل فارغاً لاستخدام نفس عنوان الموقع. يتطلب الخادم البعيد اتصال HTTPS.</small>
+          </details>
           {bootstrapRequired === false && <div className="auth-switch">WISAM INSTITUTIONAL CONNECT · نظام مؤسسي</div>}
         </div>
       </div>
