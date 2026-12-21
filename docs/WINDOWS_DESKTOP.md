@@ -1,22 +1,57 @@
-# Windows desktop packaging plan
+# Windows desktop client
 
-Tauri is the initial desktop-shell target. The browser client remains usable independently when connected to the institution API.
+The Tauri v2 desktop shell and local encrypted SQLite store are now present in the repository.
 
-## Required desktop capabilities
+## Build prerequisites
 
-- Signed Windows installer and application binary.
-- Desktop shortcut and Start Menu entry.
-- Managed local service lifecycle with clear startup/shutdown behavior.
-- Per-device SQLite database and attachment cache.
-- Protected local secrets using Windows credential storage/DPAPI through a reviewed implementation.
-- Automatic application updates only from a signed, trusted update channel.
-- Clear indication of online/offline/synchronizing states.
-- Exportable diagnostic logs with secrets and message contents redacted.
+- Windows 10/11 x64.
+- Node.js 22 or later and npm.
+- Rust stable toolchain with the MSVC target.
+- Microsoft C++ Build Tools (MSVC) and WebView2 Runtime.
+- An institution API endpoint reachable over HTTPS.
 
-## Local-first requirements
+## Configure the API endpoint
 
-The desktop application must not silently delete pending messages or files on update/uninstall. Provide an explicit backup/export option and explain what is retained locally. A device reset must revoke the device registration centrally when connectivity returns.
+Before packaging, set `VITE_API_BASE_URL` in the build environment to the institution's HTTPS API origin, for example:
 
-## Release gate
+```powershell
+$env:VITE_API_BASE_URL = "https://connect.example.org"
+npm install
+```
 
-Do not publish an installer until clean Windows 10/11 virtual-machine tests cover installation, first launch, offline launch, upgrade, uninstall, data retention, and recovery. A successful frontend build alone is not proof of a working Windows application.
+The first-run sign-in screen also contains **إعداد عنوان خادم المؤسسة** for setting or changing the API origin. A remote endpoint must use HTTPS; plain HTTP is accepted only for localhost development.
+
+## Run in desktop development mode
+
+```powershell
+npm install
+npm run desktop:dev
+```
+
+## Build Windows installers
+
+```powershell
+$env:VITE_API_BASE_URL = "https://connect.example.org"
+npm install
+npm run desktop:build
+```
+
+Tauri produces NSIS and MSI packages under `apps/desktop/src-tauri/target/release/bundle`.
+
+## Local data protection implemented in this milestone
+
+- One SQLite database per Windows user profile in the Tauri application data directory.
+- Message outbox, cached messages, device ID and synchronization cursor stored locally.
+- JSON payloads encrypted with AES-256-GCM.
+- The random database encryption key is protected with Windows DPAPI for the current Windows user.
+- The application refuses to create an unprotected local key on non-Windows platforms.
+
+## Not yet a production release
+
+- The installer has not yet been built or installed on a clean Windows 10/11 machine.
+- The API origin must be configured and the central API/PostgreSQL service must be running for online login and synchronization.
+- Local attachment/file caching, offline sign-in, device key enrollment, signed auto-updates, direct WebRTC file transfer and end-to-end encryption are not implemented.
+- Existing browser mode continues to use IndexedDB; the Tauri desktop shell uses encrypted SQLite through its native bridge.
+- No 500-user load test or multi-device field test has been completed.
+
+Do not distribute this installer to handle confidential production data until clean-machine installation, upgrade, recovery, backup/restore, authorization-revocation and synchronization tests pass.
