@@ -8,7 +8,8 @@ const schema = z.object({
   DATABASE_URL: z.string().url(),
   BOOTSTRAP_SETUP_SECRET: z.string().min(32),
   ACCESS_TOKEN_SECRET: z.string().min(32),
-  FILE_STORAGE_DIR: z.string().min(1).default("./storage/files")
+  FILE_STORAGE_DIR: z.string().min(1).default("./storage/files"),
+  CORS_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost")
 });
 
 const parsed = schema.safeParse(process.env);
