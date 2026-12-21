@@ -149,15 +149,23 @@ export async function synchronize(token: string) {
     }
     if (acknowledged.length) await acknowledgeOperations(acknowledged);
   }
-  const cursor = await syncCursor();
-  const pull = await fetch(apiUrl("/sync/pull"), {
-    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ deviceId, cursor, limit: 200 })
-  });
-  const pulled = await pull.json();
-  if (!pull.ok) throw new Error(pulled.error || "SYNC_PULL_FAILED");
-  const events = pulled.events as Array<{id:number;payload:{message?:CachedMessage}}>;
-  await cacheMessages(events.map(event=>event.payload.message).filter((m):m is CachedMessage=>Boolean(m)));
-  await saveSyncCursor(Number(pulled.nextCursor));
-  return { sent, received: events.length, offline: false };
+  let cursor = await syncCursor();
+  let received = 0;
+  let hasMore = true;
+  while (hasMore) {
+    const pull = await fetch(apiUrl("/sync/pull"), {
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId, cursor, limit: 200 })
+    });
+    const pulled = await pull.json();
+    if (!pull.ok) throw new Error(pulled.error || "SYNC_PULL_FAILED");
+    const events = pulled.events as Array<{id:number;payload:{message?:CachedMessage}}>;
+    await cacheMessages(events.map(event=>event.payload.message).filter((m):m is CachedMessage=>Boolean(m)));
+    cursor = Number(pulled.nextCursor);
+    await saveSyncCursor(cursor);
+    received += events.length;
+    hasMore = Boolean(pulled.hasMore);
+    if (hasMore && events.length === 0) throw new Error("SYNC_CURSOR_DID_NOT_ADVANCE");
+  }
+  return { sent, received: received, offline: false };
 }
