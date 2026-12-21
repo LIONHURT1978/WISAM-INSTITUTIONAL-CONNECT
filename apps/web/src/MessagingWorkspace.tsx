@@ -1,3 +1,4 @@
+import { apiUrl } from "./apiUrl";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { MessageSquare, Plus, Send, Users, Paperclip, Download, RefreshCw, Search, X, CloudOff, Cloud } from "lucide-react";
 import { cacheMessages, cachedMessages, pendingMessages, queueMessage, synchronize } from "./offlineStore";
@@ -9,13 +10,13 @@ type Attachment = { id: string; name: string; size: number; mediaType: string };
 type Message = { id: string; sender_id: string; sender_name: string; body: string | null; created_at: string; attachments: Attachment[]; pending?: boolean };
 
 async function api<T>(path: string, token: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(path, { method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const response = await fetch(apiUrl(path), { method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || data.error || "تعذر تنفيذ العملية.");
   return data as T;
 }
 async function downloadAttachment(id: string, token: string, name: string) {
-  const response = await fetch(`/files/${id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await fetch(apiUrl(`/files/${id}/download`), { headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) throw new Error("تعذر تنزيل الملف.");
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
@@ -119,7 +120,7 @@ export default function MessagingWorkspace({ token, currentUserId }: { token: st
       let attachmentIds: string[] = [];
       if (file) {
         const data = new FormData(); data.append("file", file);
-        const uploaded = await fetch("/files/upload", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: data });
+        const uploaded = await fetch(apiUrl("/files/upload"), { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: data });
         const uploadResult = await uploaded.json();
         if (!uploaded.ok) throw new Error(uploadResult.error || "فشل رفع الملف.");
         attachmentIds = [uploadResult.file.id];
