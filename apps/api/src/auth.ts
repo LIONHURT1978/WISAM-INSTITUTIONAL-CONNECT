@@ -49,6 +49,16 @@ export async function requireSuperAdmin(request: FastifyRequest, reply: FastifyR
 }
 
 export async function registerAuthRoutes(app: FastifyInstance) {
+  app.get("/auth/bootstrap/status", async (_request, reply) => {
+    try {
+      const state = await pool.query("SELECT consumed_at FROM bootstrap_state WHERE singleton_id = TRUE");
+      if (state.rowCount !== 1) return reply.code(503).send({ error: "BOOTSTRAP_STATE_MISSING" });
+      return { bootstrapRequired: !state.rows[0].consumed_at };
+    } catch {
+      return reply.code(503).send({ error: "DATABASE_NOT_READY" });
+    }
+  });
+
   app.post("/auth/bootstrap", { config: { rateLimit: { max: 5, timeWindow: "15 minutes" } } }, async (request, reply) => {
     const parsed = bootstrapSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "VALIDATION_ERROR", details: parsed.error.flatten() });
