@@ -17,6 +17,7 @@ psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_con
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0003_username_case_insensitive.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0004_seed_permissions.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0005_messaging_and_files.sql
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0006_offline_sync_feed.sql
 ```
 
 Use a dedicated PostgreSQL role with only the permissions the service needs for production.
@@ -59,5 +60,6 @@ The setup screen appears only while `bootstrap_state.consumed_at` is null. Enter
 - The current login uses short-lived 15-minute bearer tokens held in application memory. Refresh-token rotation, persistent device sessions, and revocation lists are not implemented yet.
 - The first administrator dashboard screens now cover employee creation, department creation, role creation, permission selection, and audit history. Role permissions are catalogued and assigned to roles; fine-grained permission enforcement on individual employee actions is a later security milestone.
 - Messaging now supports direct and group conversations with five-second polling, plus authenticated server-side file upload/download (25 MiB per file). It is not yet WebSocket push or peer-to-peer transfer.
-- End-to-end encryption, TLS deployment, production hosting, migrations automation, Windows packaging, offline SQLite storage, offline queues, and automatic multi-device synchronization are not implemented yet.
+- The API now supports device registration/revocation, idempotent message outbox submission, and a cursor-based message event feed for registered devices. This is a synchronization protocol, not yet a finished offline desktop client.
+- Browser-side IndexedDB queuing, durable offline login, local SQLite, Tauri Windows packaging, end-to-end encryption, TLS deployment, production hosting, and WebRTC peer transfer are not implemented yet.
 - This repository has not yet been built or tested on a Windows machine. Treat it as development software, not production-ready software.
