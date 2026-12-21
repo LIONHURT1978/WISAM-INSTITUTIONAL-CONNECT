@@ -99,3 +99,28 @@ jobs:
           path: apps/desktop/src-tauri/target/release/bundle/**
           if-no-files-found: error
           retention-days: 14
+      - name: Build local LAN server API
+        run: npm run build --workspace @wisam-connect/api
+      - name: Package Windows LAN server source
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "wisam-server-package"
+          $sourceZip = Join-Path $env:RUNNER_TEMP "wisam-server-source.zip"
+          $packageZip = Join-Path $env:RUNNER_TEMP "wisam-institutional-connect-server-windows.zip"
+          Remove-Item $stage, $sourceZip, $packageZip -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          git archive --format=zip --output=$sourceZip HEAD
+          Expand-Archive -Path $sourceZip -DestinationPath $stage
+          $apiDist = Join-Path $stage "apps/api/dist"
+          New-Item -ItemType Directory -Force -Path $apiDist | Out-Null
+          Copy-Item -Path "apps/api/dist/*" -Destination $apiDist -Recurse -Force
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $packageZip -CompressionLevel Optimal
+          if (-not (Test-Path $packageZip)) { throw "Server package ZIP was not created." }
+          Write-Host "Created Windows LAN server package: $packageZip"
+      - name: Upload Windows LAN server package
+        uses: actions/upload-artifact@v4
+        with:
+          name: wisam-institutional-connect-server-windows
+          path: ${{ runner.temp }}/wisam-institutional-connect-server-windows.zip
+          if-no-files-found: error
+          retention-days: 14
