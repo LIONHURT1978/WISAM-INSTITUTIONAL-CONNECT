@@ -29,8 +29,18 @@ declare module "@fastify/jwt" {
 }
 
 export async function requireAuth(request: FastifyRequest, reply: FastifyReply) {
-  try { await request.jwtVerify(); }
-  catch { return reply.code(401).send({ error: "UNAUTHORIZED", message: "يرجى تسجيل الدخول." }); }
+  try {
+    await request.jwtVerify();
+    const current = await pool.query(
+      "SELECT is_active FROM users WHERE id = $1 AND organization_id = $2 LIMIT 1",
+      [request.user.sub, request.user.organizationId]
+    );
+    if (!current.rows[0]?.is_active) {
+      return reply.code(401).send({ error: "ACCOUNT_DISABLED", message: "الحساب غير فعال." });
+    }
+  } catch {
+    return reply.code(401).send({ error: "UNAUTHORIZED", message: "يرجى تسجيل الدخول." });
+  }
 }
 export async function requireSuperAdmin(request: FastifyRequest, reply: FastifyReply) {
   await requireAuth(request, reply);
