@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  // Tauri loads bundled assets from its application origin, not the website root.
+  // Relative asset URLs are required for the packaged Windows WebView.
+  base: "./",
   plugins: [react()],
   server: {
     port: 5173,
