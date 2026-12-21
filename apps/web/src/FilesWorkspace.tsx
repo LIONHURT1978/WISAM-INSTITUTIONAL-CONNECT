@@ -1,3 +1,4 @@
+import { apiUrl } from "./apiUrl";
 import { useEffect, useState } from "react";
 import { FileText, Upload, Download, RefreshCw, Search } from "lucide-react";
 
@@ -15,7 +16,7 @@ export default function FilesWorkspace({ token }: { token: string }) {
   const load = async () => {
     setLoading(true); setError("");
     try {
-      const response = await fetch("/files", { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch(apiUrl("/files"), { headers: { Authorization: `Bearer ${token}` } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "تعذر تحميل الملفات.");
       setFiles(data.files);
@@ -29,7 +30,7 @@ export default function FilesWorkspace({ token }: { token: string }) {
     setBusy(true); setError(""); setNotice("");
     try {
       const body = new FormData(); body.append("file", file);
-      const response = await fetch("/files/upload", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
+      const response = await fetch(apiUrl("/files/upload"), { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "فشل رفع الملف.");
       setNotice("تم رفع الملف وحفظه في خادم المؤسسة.");
@@ -41,7 +42,7 @@ export default function FilesWorkspace({ token }: { token: string }) {
   const download = async (file: StoredFile) => {
     setError("");
     try {
-      const response = await fetch(`/files/${file.id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch(apiUrl(`/files/${file.id}/download`), { headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error("لا تملك صلاحية تنزيل هذا الملف أو أنه غير متاح.");
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a"); anchor.href = url; anchor.download = file.original_name; anchor.click();
