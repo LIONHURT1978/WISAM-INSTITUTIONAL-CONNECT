@@ -15,6 +15,7 @@ Create a database named `wisam_institutional_connect`, then apply migrations in 
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0001_initial.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0002_bootstrap_and_auth.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0003_username_case_insensitive.sql
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0004_seed_permissions.sql
 ```
 
 Use a dedicated PostgreSQL role with only the permissions the service needs for production.
@@ -55,6 +56,6 @@ The setup screen appears only while `bootstrap_state.consumed_at` is null. Enter
 ## Important limitations of this development milestone
 
 - The current login uses short-lived 15-minute bearer tokens held in application memory. Refresh-token rotation, persistent device sessions, and revocation lists are not implemented yet.
-- Employee/department administration endpoints exist, but the web dashboard does not yet provide their complete management screens.
+- The first administrator dashboard screens now cover employee creation, department creation, role creation, permission selection, and audit history. Role permissions are catalogued and assigned to roles; fine-grained permission enforcement on individual employee actions is a later security milestone.
 - TLS, production hosting, migrations automation, Windows packaging, offline SQLite storage, peer-to-peer file transfer, and synchronization are not implemented yet.
 - This repository has not yet been built or tested on a Windows machine. Treat it as development software, not production-ready software.
