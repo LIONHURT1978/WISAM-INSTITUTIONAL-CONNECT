@@ -87,7 +87,7 @@ export default function MessagingWorkspace({ token, currentUserId }: { token: st
     const timer = window.setInterval(() => {
       if (navigator.onLine) void synchronize(token).then(() => loadMessages()).catch(() => loadMessages());
     }, 10000);
-    const flush = () => { void synchronize(token).then(() => loadMessages()).catch(() => undefined); };
+    const flush = () => { void synchronize(token).then(async () => { await loadConversations(); await loadMessages(); }).catch(() => undefined); };
     window.addEventListener("online", flush);
     return () => { window.clearInterval(timer); window.removeEventListener("online", flush); };
   }, [loadMessages, selectedId, token]);
