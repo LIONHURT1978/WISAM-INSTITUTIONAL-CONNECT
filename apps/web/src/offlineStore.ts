@@ -101,7 +101,8 @@ export async function cachedMessages(conversationId: string): Promise<CachedMess
 }
 export async function localDeviceId() {
   const native = nativeInvoke<string | null>("local_get_meta", { key: "deviceId" });
-  return native ? native : readMeta<string|null>("deviceId", null);
+  if (native) return (await native) ?? null;
+  return readMeta<string|null>("deviceId", null);
 }
 export async function saveDeviceId(id: string) {
   const native = nativeInvoke<void>("local_set_meta", { key: "deviceId", value: id });
