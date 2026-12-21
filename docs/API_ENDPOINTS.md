@@ -111,3 +111,6 @@ Example push envelope:
 Operation IDs are persisted in `sync_operations`; retries return the prior outcome instead of creating a second message. Pull events are scoped to active conversation membership. The client stores its outbox, cached messages, device ID and acknowledged cursor in browser IndexedDB, and caches the application shell with a service worker.
 
 Current offline scope: text messages can be queued while an already-open authenticated browser session loses connectivity and are submitted after reconnection. Attachments still require connectivity to upload. This browser storage is not the planned per-device SQLite store; browser authentication is not yet persisted for offline relaunch, and native Windows/Tauri packaging is still a separate milestone.
+
+
+**Local-data security note:** this browser milestone stores the offline outbox and cached message bodies in the browser's IndexedDB without application-level encryption. Use test/non-sensitive data only until encrypted local storage and the Windows DPAPI/credential-storage implementation are delivered. Do not treat browser offline storage as production-ready for confidential institutional records.
