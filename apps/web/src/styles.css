@@ -115,3 +115,11 @@ footer{text-align:center;color:#a1aab7;font-size:9px;padding:28px 0 4px}footer s
 .feature-placeholder p{font-size:11px;color:#8b98a9;margin:0;line-height:1.9}
 @media(max-width:850px){.department-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.department-form{grid-template-columns:1fr 1fr}.department-form .admin-submit{grid-column:1/-1}}
 @media(max-width:600px){.admin-panel{padding:15px 12px}.admin-heading{align-items:flex-start}.employee-form,.admin-form,.department-form{grid-template-columns:1fr}.department-form .admin-submit{grid-column:auto}.department-grid{grid-template-columns:1fr 1fr}.permission-grid{grid-template-columns:1fr}.admin-table th,.admin-table td{padding:10px 8px}}
+
+.employee-role-picker{grid-column:1/-1;display:grid;gap:8px}
+.employee-role-picker>b{font-size:10px;color:#536278}
+.employee-role-picker>div{display:flex;gap:8px;flex-wrap:wrap}
+.employee-role-picker label{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #e7ecf3;border-radius:7px;font-size:9px;font-weight:500}
+.employee-role-picker input{width:14px;height:14px;accent-color:#326bc3}
+.employee-role-picker small{font-size:9px;color:#9aa5b4}
+@media(max-width:600px){.employee-role-picker{grid-column:auto}}
