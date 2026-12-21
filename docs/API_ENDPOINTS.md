@@ -76,3 +76,38 @@ Message request:
 The client-generated message UUID makes retries idempotent. The API currently limits a single uploaded file to 25 MiB. Files are stored in the API server's local `FILE_STORAGE_DIR`; downloads are authorized against the uploader or active conversation membership. The web client refreshes the conversation list and open chat every five seconds. This is polling-based near-real-time delivery, not a WebSocket push channel.
 
 Peer-to-peer WebRTC transfer, end-to-end encryption, offline queues, SQLite device storage, and automatic multi-device synchronization are not implemented in this milestone.
+
+## Device synchronization
+
+All routes require an active bearer token. A device is registered to the authenticated user; a revoked or unknown device cannot push or pull operations.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/sync/devices/register` | Register this installation and initialize its server cursor |
+| GET | `/sync/devices` | List the user's active devices |
+| POST | `/sync/devices/:deviceId/revoke` | Revoke one of the user's devices |
+| POST | `/sync/push` | Submit up to 50 idempotent queued message operations |
+| POST | `/sync/pull` | Fetch authorized message events after a server cursor |
+
+Example push envelope:
+
+```json
+{
+  "deviceId": "registered-device-uuid",
+  "operations": [{
+    "id": "client-operation-uuid",
+    "type": "message.send",
+    "clientCreatedAt": "2026-12-21T12:00:00.000Z",
+    "schemaVersion": 1,
+    "payload": {
+      "conversationId": "conversation-uuid",
+      "body": "رسالة كتبت دون اتصال",
+      "attachmentIds": []
+    }
+  }]
+}
+```
+
+Operation IDs are persisted in `sync_operations`; retries return the prior outcome instead of creating a second message. Pull events are scoped to active conversation membership. The client stores its outbox, cached messages, device ID and acknowledged cursor in browser IndexedDB, and caches the application shell with a service worker.
+
+Current offline scope: text messages can be queued while an already-open authenticated browser session loses connectivity and are submitted after reconnection. Attachments still require connectivity to upload. This browser storage is not the planned per-device SQLite store; browser authentication is not yet persisted for offline relaunch, and native Windows/Tauri packaging is still a separate milestone.
