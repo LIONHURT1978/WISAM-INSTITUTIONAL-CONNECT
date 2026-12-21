@@ -13,6 +13,21 @@ const DB_NAME = "wisam-connect-local";
 const DB_VERSION = 1;
 let database: Promise<IDBDatabase> | undefined;
 
+
+type TauriWindow = Window & { __TAURI__?: { core?: { invoke?: <T>(command: string, args?: Record<string, unknown>) => Promise<T> } } };
+function nativeInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> | null {
+  const invoke = (window as TauriWindow).__TAURI__?.core?.invoke;
+  return invoke ? invoke<T>(command, args) : null;
+}
+async function acknowledgeOperations(ids: string[]) {
+  const native = nativeInvoke<void>("local_ack_operations", { ids });
+  if (native) { await native; return; }
+  const db = await openDatabase();
+  const tx = db.transaction("outbox", "readwrite");
+  for (const id of ids) tx.objectStore("outbox").delete(id);
+  await new Promise<void>((resolve, reject) => { tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error); });
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   if (database) return database;
   database = new Promise((resolve, reject) => {
@@ -51,10 +66,17 @@ async function writeMeta(key: string, value: unknown) {
   await requestResult(db.transaction("meta", "readwrite").objectStore("meta").put({ key, value }));
 }
 export async function queueMessage(operation: QueuedMessage) {
+  const native = nativeInvoke<void>("local_queue_message", { operation });
+  if (native) { await native; return; }
   const db = await openDatabase();
   await requestResult(db.transaction("outbox", "readwrite").objectStore("outbox").put(operation));
 }
 export async function pendingMessages(conversationId?: string): Promise<QueuedMessage[]> {
+  const native = nativeInvoke<QueuedMessage[]>("local_list_outbox");
+  if (native) {
+    const records = await native;
+    return records.filter(item => item.status !== "rejected" && (!conversationId || item.payload.conversationId === conversationId));
+  }
   const db = await openDatabase();
   const store = db.transaction("outbox", "readonly").objectStore("outbox");
   const records = await requestResult(store.getAll()) as QueuedMessage[];
@@ -62,20 +84,39 @@ export async function pendingMessages(conversationId?: string): Promise<QueuedMe
 }
 export async function cacheMessages(messages: CachedMessage[]) {
   if (!messages.length) return;
+  const native = nativeInvoke<void>("local_cache_messages", { messages });
+  if (native) { await native; return; }
   const db = await openDatabase();
   const tx = db.transaction("messages", "readwrite");
   for (const message of messages) tx.objectStore("messages").put(message);
   await new Promise<void>((resolve, reject) => { tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error); });
 }
 export async function cachedMessages(conversationId: string): Promise<CachedMessage[]> {
+  const native = nativeInvoke<CachedMessage[]>("local_cached_messages", { conversationId });
+  if (native) return native;
   const db = await openDatabase();
   const records = await requestResult(db.transaction("messages", "readonly").objectStore("messages").index("conversationId").getAll(conversationId)) as CachedMessage[];
   return records.sort((a,b)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime()).slice(-100);
 }
-export async function localDeviceId() { return readMeta<string|null>("deviceId", null); }
-export async function saveDeviceId(id: string) { await writeMeta("deviceId", id); }
-export async function syncCursor() { return readMeta<number>("syncCursor", 0); }
-export async function saveSyncCursor(cursor: number) { await writeMeta("syncCursor", cursor); }
+export async function localDeviceId() {
+  const native = nativeInvoke<string | null>("local_get_meta", { key: "deviceId" });
+  return native ? native : readMeta<string|null>("deviceId", null);
+}
+export async function saveDeviceId(id: string) {
+  const native = nativeInvoke<void>("local_set_meta", { key: "deviceId", value: id });
+  if (native) { await native; return; }
+  await writeMeta("deviceId", id);
+}
+export async function syncCursor() {
+  const native = nativeInvoke<number | null>("local_get_meta", { key: "syncCursor" });
+  if (native) return (await native) ?? 0;
+  return readMeta<number>("syncCursor", 0);
+}
+export async function saveSyncCursor(cursor: number) {
+  const native = nativeInvoke<void>("local_set_meta", { key: "syncCursor", value: cursor });
+  if (native) { await native; return; }
+  await writeMeta("syncCursor", cursor);
+}
 
 export async function synchronize(token: string) {
   if (!navigator.onLine) return { sent: 0, received: 0, offline: true };
@@ -100,13 +141,12 @@ export async function synchronize(token: string) {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "SYNC_PUSH_FAILED");
-    const db = await openDatabase();
-    const tx = db.transaction("outbox","readwrite");
+    const acknowledged: string[] = [];
     for (const outcome of data.outcomes as Array<{id:string;status:string;reason?:string}>) {
-      if (outcome.status === "accepted" || outcome.status === "rejected") tx.objectStore("outbox").delete(outcome.id);
+      if (outcome.status === "accepted" || outcome.status === "rejected") acknowledged.push(outcome.id);
       if (outcome.status === "accepted") sent++;
     }
-    await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+    if (acknowledged.length) await acknowledgeOperations(acknowledged);
   }
   const cursor = await syncCursor();
   const pull = await fetch("/sync/pull", {
