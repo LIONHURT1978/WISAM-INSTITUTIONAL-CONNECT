@@ -43,3 +43,12 @@ jobs:
         run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Run desktop local-store tests
         run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Build Windows MSI and NSIS installers
+        run: npm run desktop:build
+      - name: Upload Windows installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wisam-institutional-connect-windows
+          path: apps/desktop/src-tauri/target/release/bundle/**
+          if-no-files-found: error
+          retention-days: 14
