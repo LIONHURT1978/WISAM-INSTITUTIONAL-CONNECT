@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import AdminWorkspace from "./AdminWorkspace";
 import {
   Activity, Archive, Bell, Building2, ChevronDown, FileText,
   LayoutDashboard, LogOut, Menu, MessageSquare, Search, Settings,
-  ShieldCheck, Users, WifiOff
+  ShieldCheck, Users, Wifi
 } from "lucide-react";
 
 type Section = "overview" | "messages" | "departments" | "employees" | "files" | "audit" | "settings";
@@ -117,7 +118,7 @@ export default function App() {
           <button className="icon-button mobile-menu" aria-label="فتح القائمة" onClick={() => setSidebarOpen(!sidebarOpen)}><Menu size={20} /></button>
           <div className="breadcrumb">مساحة العمل <span>/</span> <b>{activeLabel}</b></div>
           <div className="top-actions">
-            <div className="connection"><WifiOff size={15} /><span>متصل بالخادم</span></div>
+            <div className="connection"><Wifi size={15} /><span>متصل بالخادم</span></div>
             <button className="icon-button" aria-label="الإشعارات"><Bell size={19} /></button>
             <div className="profile"><div className="avatar">{user.displayName.slice(0, 1)}</div><span><b>{user.displayName}</b><small>{user.isSuperAdmin ? "مدير النظام الرئيسي" : "موظف"}</small></span></div>
             <button className="icon-button" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={() => { setToken(null); setUser(null); setForm({ setupSecret: "", organizationName: "", username: "", displayName: "", password: "" }); }}><LogOut size={17} /></button>
@@ -125,20 +126,28 @@ export default function App() {
         </header>
         <section className="content">
           <div className="welcome-row"><div><div className="eyebrow">مساحة الإدارة المركزية</div><h1>{activeLabel}</h1><p>مرحباً {user.displayName}، أهلاً بك في منصة التواصل وتبادل المعلومات المؤسسية.</p></div><div className="date-chip">WISAM INSTITUTIONAL CONNECT <span>•</span> الإصدار التأسيسي</div></div>
-          <div className="notice"><ShieldCheck size={19} /><div><b>تم تسجيل الدخول بنجاح</b><span>تم التحقق من حسابك من الخادم. وحدات المراسلات والملفات ستظهر بعد استكمال مراحل تطويرها.</span></div></div>
-          <div className="section-heading"><div><h2>نظرة عامة</h2><p>ملخص وحدات النظام الأساسية</p></div><div className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="بحث في وحدات النظام..." /></div></div>
-          <div className="stats-grid">
-            <article className="stat-card"><div className="stat-icon blue"><Users size={20} /></div><span>إدارة الموظفين</span><strong>—</strong><small>قيد ربط الواجهة بالخدمات</small></article>
-            <article className="stat-card"><div className="stat-icon violet"><Building2 size={20} /></div><span>الأقسام الإدارية</span><strong>—</strong><small>خدمة الإدارة متاحة عبر API</small></article>
-            <article className="stat-card"><div className="stat-icon green"><MessageSquare size={20} /></div><span>المراسلات</span><strong>—</strong><small>قيد التطوير</small></article>
-            <article className="stat-card"><div className="stat-icon amber"><Archive size={20} /></div><span>الملفات المتبادلة</span><strong>—</strong><small>قيد التطوير</small></article>
-          </div>
-          <div className="lower-grid">
-            <article className="panel"><div className="panel-title"><div><h3>وحدات المنصة</h3><p>الوحدات المخطط تفعيلها</p></div><span className="muted-tag">خارطة التطوير</span></div><div className="module-list">
-              {[[ "إدارة الهوية والصلاحيات", "إنشاء حسابات الموظفين والتحكم بالصلاحيات", ShieldCheck ],[ "المراسلات الفورية", "محادثات فردية وجماعية وبين الأقسام", MessageSquare ],[ "تبادل الملفات", "إرسال واستلام الملفات مع سجل للعمليات", FileText ],[ "المزامنة والعمل دون اتصال", "حفظ العمليات محلياً ومزامنتها عند الاتصال", Activity ]].filter(([name]) => String(name).includes(query) || !query).map(([name, desc, Icon]) => { const ModuleIcon = Icon as typeof ShieldCheck; return <div className="module-row" key={String(name)}><div className="module-icon"><ModuleIcon size={18} /></div><div><b>{String(name)}</b><span>{String(desc)}</span></div><span className="planned">مخطط</span></div>; })}
-            </div></article>
-            <article className="panel security-panel"><div className="panel-title"><div><h3>الأمان والاتصال</h3><p>حالة مكونات البيئة</p></div><ShieldCheck size={20} /></div><div className="security-state"><span className="state-indicator" /><div><b>الخدمات الأساسية متصلة</b><small>تم التحقق من الجلسة مع الخادم</small></div></div><div className="security-item"><span>المصادقة</span><b>مفعلة</b></div><div className="security-item"><span>التحكم الإداري</span><b>مدير رئيسي فقط</b></div><div className="security-item"><span>المراسلات والمزامنة</span><b>قيد التطوير</b></div></article>
-          </div>
+          <div className="notice"><ShieldCheck size={19} /><div><b>تم تسجيل الدخول بنجاح</b><span>تم التحقق من حسابك من الخادم. يمكنك الآن إدارة الحسابات والأقسام والأدوار وسجل النشاط.</span></div></div>
+          {active === "employees" || active === "departments" || active === "settings" || active === "audit" ? (
+            <AdminWorkspace section={active} token={token} />
+          ) : active === "overview" ? (
+            <>
+              <div className="section-heading"><div><h2>نظرة عامة</h2><p>ملخص وحدات النظام الأساسية</p></div><div className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="بحث في وحدات النظام..." /></div></div>
+              <div className="stats-grid">
+                <article className="stat-card"><div className="stat-icon blue"><Users size={20} /></div><span>إدارة الموظفين</span><strong>متاحة</strong><small>إنشاء وتفعيل وتعطيل الحسابات</small></article>
+                <article className="stat-card"><div className="stat-icon violet"><Building2 size={20} /></div><span>الأقسام الإدارية</span><strong>متاحة</strong><small>إنشاء الأقسام ومتابعة الموظفين</small></article>
+                <article className="stat-card"><div className="stat-icon green"><ShieldCheck size={20} /></div><span>الأدوار والصلاحيات</span><strong>متاحة</strong><small>تعريف الأدوار وصلاحياتها</small></article>
+                <article className="stat-card"><div className="stat-icon amber"><Activity size={20} /></div><span>سجل النشاط</span><strong>متاح</strong><small>مراجعة العمليات الإدارية</small></article>
+              </div>
+              <div className="lower-grid">
+                <article className="panel"><div className="panel-title"><div><h3>وحدات المنصة</h3><p>الوحدات الجاري تطويرها</p></div><span className="muted-tag">خارطة التطوير</span></div><div className="module-list">
+                  {[[ "إدارة الهوية والصلاحيات", "إنشاء حسابات الموظفين والتحكم بالصلاحيات", ShieldCheck ],[ "المراسلات الفورية", "محادثات فردية وجماعية وبين الأقسام", MessageSquare ],[ "تبادل الملفات", "إرسال واستلام الملفات مع سجل للعمليات", FileText ],[ "المزامنة والعمل دون اتصال", "حفظ العمليات محلياً ومزامنتها عند الاتصال", Activity ]].filter(([name]) => String(name).includes(query) || !query).map(([name, desc, Icon]) => { const ModuleIcon = Icon as typeof ShieldCheck; return <div className="module-row" key={String(name)}><div className="module-icon"><ModuleIcon size={18} /></div><div><b>{String(name)}</b><span>{String(desc)}</span></div><span className="planned">قيد التطوير</span></div>; })}
+                </div></article>
+                <article className="panel security-panel"><div className="panel-title"><div><h3>الأمان والاتصال</h3><p>حالة مكونات البيئة</p></div><ShieldCheck size={20} /></div><div className="security-state"><span className="state-indicator" /><div><b>الخدمات الأساسية متصلة</b><small>تم التحقق من الجلسة مع الخادم</small></div></div><div className="security-item"><span>المصادقة</span><b>مفعلة</b></div><div className="security-item"><span>التحكم الإداري</span><b>مدير رئيسي فقط</b></div><div className="security-item"><span>المراسلات والمزامنة</span><b>قيد التطوير</b></div></article>
+              </div>
+            </>
+          ) : (
+            <div className="admin-panel feature-placeholder"><div className="admin-panel-title"><MessageSquare size={20}/><div><b>{active === "messages" ? "مركز المراسلات" : "مركز تبادل الملفات"}</b><span>هذه الوحدة ضمن المرحلة التالية من التطوير.</span></div></div><p>سيتم ربط هذه الوحدة بخدمات الخادم وقاعدة البيانات قبل إعلان جاهزيتها.</p></div>
+          )}
           <footer>WISAM INSTITUTIONAL CONNECT <span>•</span> نظام مؤسسي للتراسل وتبادل الملفات</footer>
         </section>
       </main>
