@@ -49,7 +49,7 @@ Tauri produces NSIS and MSI packages under `apps/desktop/src-tauri/target/releas
 ## Not yet a production release
 
 - The installer has not yet been built or installed on a clean Windows 10/11 machine.
-- The API origin must be configured and the central API/PostgreSQL service must be running for online login and synchronization.
+- The API origin must be configured and the central API/PostgreSQL service must be running for online login and synchronization. Configure the API's `CORS_ORIGINS` to include the exact deployed web origin plus `http://tauri.localhost` (Windows Tauri) and/or `tauri://localhost` where applicable.
 - Local attachment/file caching, offline sign-in, device key enrollment, signed auto-updates, direct WebRTC file transfer and end-to-end encryption are not implemented.
 - Existing browser mode continues to use IndexedDB; the Tauri desktop shell uses encrypted SQLite through its native bridge.
 - No 500-user load test or multi-device field test has been completed.
