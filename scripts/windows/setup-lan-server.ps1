@@ -17,13 +17,13 @@ function Invoke-Psql([string[]]$Arguments) {
   & $script:PsqlPath @Arguments
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL command failed (exit $LASTEXITCODE)." }
 }
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 22 أو أحدث غير مثبت. ثبّت Node.js 22 LTS ثم أعد تشغيل هذا الإعداد." }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 22 or newer is required. Install Node.js 22 LTS and rerun setup." }
 $nodeMajor = [int]((node --version).TrimStart("v").Split(".")[0])
-if ($nodeMajor -lt 22) { throw "يلزم Node.js 22 أو أحدث. الإصدار الحالي: $(node --version)" }
+if ($nodeMajor -lt 22) { throw "Node.js 22 or newer is required. Current version: $(node --version)" }
 $psqlCommand = Get-Command psql -ErrorAction SilentlyContinue
-if (-not $psqlCommand) { throw "لم يتم العثور على psql. ثبّت PostgreSQL 16 أو أحدث وأضف مجلد bin إلى PATH." }
+if (-not $psqlCommand) { throw "psql was not found. Install PostgreSQL 16 or newer and add its bin directory to PATH." }
 $script:PsqlPath = $psqlCommand.Source
-Write-Host "أدخل كلمة مرور مستخدم PostgreSQL postgres (لن يتم حفظها)." -ForegroundColor Cyan
+Write-Host "Enter the PostgreSQL postgres user password. It will not be saved." -ForegroundColor Cyan
 $postgresSecure = Read-Host "PostgreSQL postgres password" -AsSecureString
 $postgresPassword = Convert-SecureStringToPlain $postgresSecure
 $postgresSecure.Dispose()
@@ -53,11 +53,11 @@ try {
   # Keep a migration ledger so rerunning setup never reapplies existing SQL files.
   Invoke-Psql @("-h","127.0.0.1","-U","wisam_app","-d","wisam_institutional_connect","-v","ON_ERROR_STOP=1","-c","CREATE TABLE IF NOT EXISTS wisam_schema_migrations (migration_name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now());")
   $migrationFiles = @(Get-ChildItem (Join-Path $projectRoot "database/migrations") -Filter "*.sql" | Sort-Object Name)
-  if ($migrationFiles.Count -lt 1) { throw "لم يتم العثور على ملفات ترحيل قاعدة البيانات." }
+  if ($migrationFiles.Count -lt 1) { throw "No database migration files were found." }
   foreach ($migration in $migrationFiles) {
     $migrationName = $migration.Name.Replace("'","''")
     $applied = (& $script:PsqlPath "-h" "127.0.0.1" "-U" "wisam_app" "-d" "wisam_institutional_connect" "-tAc" "SELECT EXISTS (SELECT 1 FROM wisam_schema_migrations WHERE migration_name = '$migrationName');").Trim()
-    if ($LASTEXITCODE -ne 0) { throw "تعذر التحقق من سجل ترحيلات قاعدة البيانات." }
+    if ($LASTEXITCODE -ne 0) { throw "Could not check the database migration ledger." }
     if ($applied -eq "t") {
       Write-Host "Already applied: $($migration.Name)" -ForegroundColor DarkGray
       continue
@@ -115,11 +115,11 @@ for ($i = 0; $i -lt 30; $i++) {
     if ($response.status -eq "ready") { $ready = $true; break }
   } catch {}
 }
-if (-not $ready) { throw "لم تصبح خدمة API جاهزة. راجع سجل مهمة Windows وسجلات Node.js؛ لم يتم إعلان نجاح التثبيت." }
+if (-not $ready) { throw "The API did not become ready. Check the Windows task and Node.js logs. Setup is not considered successful." }
 Write-Host ""
-Write-Host "تم إعداد خادم WISAM المحلي بنجاح." -ForegroundColor Green
-Write-Host "عنوان API على هذا الحاسوب: http://127.0.0.1:4000"
-Write-Host "رمز التهيئة لمرة واحدة: $bootstrapSecret" -ForegroundColor Yellow
-Write-Host "احفظ رمز التهيئة في مكان آمن؛ أدخله عند إنشاء مدير النظام الأول، ولا تشاركه مع الموظفين."
-Write-Host "عنوان IP للموظفين: شغّل ipconfig وابحث عن IPv4 Address ثم استخدم http://IP:4000."
-Write-Host "لا تفعّل Port Forwarding ولا تفتح PostgreSQL على الشبكة."
+Write-Host "WISAM local server setup completed successfully." -ForegroundColor Green
+Write-Host "API address on this computer: http://127.0.0.1:4000"
+Write-Host "One-time bootstrap secret: $bootstrapSecret" -ForegroundColor Yellow
+Write-Host "Store the bootstrap secret securely. Use it only when creating the first system administrator. Do not share it with employees."
+Write-Host "To find the employee connection address, run ipconfig and use the IPv4 Address with port 4000."
+Write-Host "Do not enable router port forwarding or expose PostgreSQL to the network."
