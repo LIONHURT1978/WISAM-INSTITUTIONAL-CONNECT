@@ -7,7 +7,8 @@ const schema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.string().url(),
   BOOTSTRAP_SETUP_SECRET: z.string().min(32),
-  ACCESS_TOKEN_SECRET: z.string().min(32)
+  ACCESS_TOKEN_SECRET: z.string().min(32),
+  FILE_STORAGE_DIR: z.string().min(1).default("./storage/files")
 });
 
 const parsed = schema.safeParse(process.env);
