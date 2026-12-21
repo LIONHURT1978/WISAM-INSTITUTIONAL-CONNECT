@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 Set-Location $projectRoot
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 22 أو أحدث غير مثبت على حاسوب الخادم." }
-if (-not (Test-Path ".env")) { throw "ملف .env غير موجود. شغّل setup-lan-server.ps1 أولاً." }
-if (-not (Test-Path "apps/api/dist/index.js")) { throw "ملفات API غير مبنية. شغّل setup-lan-server.ps1 أولاً." }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js 22 or newer is not installed on the server computer." }
+if (-not (Test-Path ".env")) { throw ".env file is missing. Run setup-lan-server.ps1 first." }
+if (-not (Test-Path "apps/api/dist/index.js")) { throw "API build output is missing. Run setup-lan-server.ps1 first." }
 $logDir = Join-Path $env:ProgramData "WisamConnect\logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir "api.log"
