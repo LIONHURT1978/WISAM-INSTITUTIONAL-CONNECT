@@ -16,7 +16,14 @@ const departmentSchema = z.object({ name: z.string().trim().min(2).max(120), cod
 export async function registerAdminRoutes(app: FastifyInstance) {
   app.get("/admin/users", { preHandler: requireSuperAdmin }, async (request) => {
     const result = await pool.query(
-      "SELECT id, username, display_name, department_id, is_active, is_super_admin, created_at FROM users WHERE organization_id = $1 ORDER BY created_at DESC LIMIT 500",
+      "SELECT u.id, u.username, u.display_name, u.department_id, u.is_active, u.is_super_admin, u.created_at,
+        COALESCE(json_agg(json_build_object('id', r.id, 'name', r.name)) FILTER (WHERE r.id IS NOT NULL), '[]'::json) AS roles
+       FROM users u
+       LEFT JOIN user_roles ur ON ur.user_id = u.id
+       LEFT JOIN roles r ON r.id = ur.role_id
+       WHERE u.organization_id = $1
+       GROUP BY u.id
+       ORDER BY u.created_at DESC LIMIT 500",
       [request.user.organizationId]
     );
     return { users: result.rows };
