@@ -1,0 +1,122 @@
+export type QueuedMessage = {
+  id: string;
+  type: "message.send";
+  clientCreatedAt: string;
+  schemaVersion: number;
+  payload: { conversationId: string; body?: string; attachmentIds: string[] };
+  status?: "pending" | "rejected";
+  error?: string;
+};
+type CachedMessage = { id: string; conversation_id: string; sender_id: string; sender_name: string; body: string | null; created_at: string; attachments: Array<{id:string;name:string;size:number;mediaType:string}> };
+
+const DB_NAME = "wisam-connect-local";
+const DB_VERSION = 1;
+let database: Promise<IDBDatabase> | undefined;
+
+function openDatabase(): Promise<IDBDatabase> {
+  if (database) return database;
+  database = new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
+      if (!db.objectStoreNames.contains("outbox")) {
+        const store = db.createObjectStore("outbox", { keyPath: "id" });
+        store.createIndex("conversationId", "payload.conversationId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains("messages")) {
+        const store = db.createObjectStore("messages", { keyPath: "id" });
+        store.createIndex("conversationId", "conversation_id", { unique: false });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("LOCAL_DATABASE_OPEN_FAILED"));
+  });
+  return database;
+}
+
+async function requestResult<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("LOCAL_DATABASE_REQUEST_FAILED"));
+  });
+}
+async function readMeta<T>(key: string, fallback: T): Promise<T> {
+  const db = await openDatabase();
+  const record = await requestResult(db.transaction("meta", "readonly").objectStore("meta").get(key)) as {key:string;value:T}|undefined;
+  return record?.value ?? fallback;
+}
+async function writeMeta(key: string, value: unknown) {
+  const db = await openDatabase();
+  await requestResult(db.transaction("meta", "readwrite").objectStore("meta").put({ key, value }));
+}
+export async function queueMessage(operation: QueuedMessage) {
+  const db = await openDatabase();
+  await requestResult(db.transaction("outbox", "readwrite").objectStore("outbox").put(operation));
+}
+export async function pendingMessages(conversationId?: string): Promise<QueuedMessage[]> {
+  const db = await openDatabase();
+  const store = db.transaction("outbox", "readonly").objectStore("outbox");
+  const records = await requestResult(store.getAll()) as QueuedMessage[];
+  return records.filter(item => item.status !== "rejected" && (!conversationId || item.payload.conversationId === conversationId));
+}
+export async function cacheMessages(messages: CachedMessage[]) {
+  if (!messages.length) return;
+  const db = await openDatabase();
+  const tx = db.transaction("messages", "readwrite");
+  for (const message of messages) tx.objectStore("messages").put(message);
+  await new Promise<void>((resolve, reject) => { tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error); });
+}
+export async function cachedMessages(conversationId: string): Promise<CachedMessage[]> {
+  const db = await openDatabase();
+  const records = await requestResult(db.transaction("messages", "readonly").objectStore("messages").index("conversationId").getAll(conversationId)) as CachedMessage[];
+  return records.sort((a,b)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime()).slice(-100);
+}
+export async function localDeviceId() { return readMeta<string|null>("deviceId", null); }
+export async function saveDeviceId(id: string) { await writeMeta("deviceId", id); }
+export async function syncCursor() { return readMeta<number>("syncCursor", 0); }
+export async function saveSyncCursor(cursor: number) { await writeMeta("syncCursor", cursor); }
+
+export async function synchronize(token: string) {
+  if (!navigator.onLine) return { sent: 0, received: 0, offline: true };
+  let deviceId = await localDeviceId();
+  if (!deviceId) {
+    const registration = await fetch("/sync/devices/register", {
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceLabel: `${navigator.platform || "Browser"} · ${navigator.userAgent.slice(0,45)}` })
+    });
+    const data = await registration.json();
+    if (!registration.ok) throw new Error(data.error || "DEVICE_REGISTRATION_FAILED");
+    deviceId = data.device.id as string;
+    await saveDeviceId(deviceId);
+  }
+  const queue = await pendingMessages();
+  let sent = 0;
+  for (let offset=0; offset<queue.length; offset+=50) {
+    const batch = queue.slice(offset,offset+50);
+    const response = await fetch("/sync/push", {
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId, operations: batch })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "SYNC_PUSH_FAILED");
+    const db = await openDatabase();
+    const tx = db.transaction("outbox","readwrite");
+    for (const outcome of data.outcomes as Array<{id:string;status:string;reason?:string}>) {
+      if (outcome.status === "accepted" || outcome.status === "rejected") tx.objectStore("outbox").delete(outcome.id);
+      if (outcome.status === "accepted") sent++;
+    }
+    await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+  }
+  const cursor = await syncCursor();
+  const pull = await fetch("/sync/pull", {
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceId, cursor, limit: 200 })
+  });
+  const pulled = await pull.json();
+  if (!pull.ok) throw new Error(pulled.error || "SYNC_PULL_FAILED");
+  const events = pulled.events as Array<{id:number;payload:{message?:CachedMessage}}>;
+  await cacheMessages(events.map(event=>event.payload.message).filter((m):m is CachedMessage=>Boolean(m)));
+  await saveSyncCursor(Number(pulled.nextCursor));
+  return { sent, received: events.length, offline: false };
+}
