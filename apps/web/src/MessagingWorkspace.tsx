@@ -115,6 +115,7 @@ export default function MessagingWorkspace({ token, currentUserId }: { token: st
     if ((!draft.trim() && !file) || !selectedId || busy) return;
     setBusy(true); setError("");
     try {
+      if (!navigator.onLine && file) throw new Error("رفع المرفقات يحتاج إلى اتصال. يمكنك إرسال النص الآن وإرفاق الملف عند عودة الاتصال.");
       let attachmentIds: string[] = [];
       if (file) {
         const data = new FormData(); data.append("file", file);
