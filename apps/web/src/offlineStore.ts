@@ -1,3 +1,4 @@
+import { apiUrl } from "./apiUrl";
 export type QueuedMessage = {
   id: string;
   type: "message.send";
@@ -122,7 +123,7 @@ export async function synchronize(token: string) {
   if (!navigator.onLine) return { sent: 0, received: 0, offline: true };
   let deviceId = await localDeviceId();
   if (!deviceId) {
-    const registration = await fetch("/sync/devices/register", {
+    const registration = await fetch(apiUrl("/sync/devices/register"), {
       method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ deviceLabel: `${navigator.platform || "Browser"} · ${navigator.userAgent.slice(0,45)}` })
     });
@@ -135,7 +136,7 @@ export async function synchronize(token: string) {
   let sent = 0;
   for (let offset=0; offset<queue.length; offset+=50) {
     const batch = queue.slice(offset,offset+50);
-    const response = await fetch("/sync/push", {
+    const response = await fetch(apiUrl("/sync/push"), {
       method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ deviceId, operations: batch })
     });
@@ -149,7 +150,7 @@ export async function synchronize(token: string) {
     if (acknowledged.length) await acknowledgeOperations(acknowledged);
   }
   const cursor = await syncCursor();
-  const pull = await fetch("/sync/pull", {
+  const pull = await fetch(apiUrl("/sync/pull"), {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ deviceId, cursor, limit: 200 })
   });
