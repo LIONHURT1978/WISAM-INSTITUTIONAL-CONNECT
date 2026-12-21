@@ -258,6 +258,21 @@ pub fn run() {
             app.manage(state);
             Ok(())
         })
+        // Keep a native-side startup watchdog: if the packaged frontend fails
+        // to mount, replace the empty WebView with actionable diagnostics.
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                let _ = webview.eval(
+                    r#"setTimeout(() => {
+                        const root = document.getElementById('root');
+                        const mounted = root && (root.querySelector('.auth-screen') || root.querySelector('.app-shell'));
+                        if (!mounted) {
+                            document.body.innerHTML = '<main dir="rtl" style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#f3f6fb;font-family:Tahoma,Arial,sans-serif;color:#26364c"><section style="max-width:620px;padding:28px;background:white;border:1px solid #e1e7ef;border-radius:16px;box-shadow:0 12px 40px #172c4610"><h2 style="margin-top:0;color:#a33">تعذر تحميل واجهة WISAM</h2><p style="line-height:1.9">تم تشغيل نافذة البرنامج، لكن واجهة التطبيق لم تبدأ. أرسل هذه الشاشة إلى الدعم الفني.</p><p style="font-size:12px;color:#64748b;direction:ltr;overflow-wrap:anywhere">Page: ' + location.href + '</p><button onclick="location.reload()" style="padding:10px 18px;border:0;border-radius:8px;background:#245fc4;color:white">إعادة المحاولة</button></section></main>';
+                        }
+                    }, 6000);"#
+                );
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             local_queue_message,
             local_list_outbox,
