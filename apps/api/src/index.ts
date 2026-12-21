@@ -2,10 +2,12 @@ import Fastify from "fastify";
 import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
+import multipart from "@fastify/multipart";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerAdminRoutes } from "./admin.js";
+import { registerMessagingRoutes } from "./messaging.js";
 
 const app = Fastify({
   logger: true,
@@ -15,6 +17,7 @@ const app = Fastify({
 
 await app.register(helmet);
 await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+await app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 } });
 await app.register(jwt, {
   secret: config.ACCESS_TOKEN_SECRET,
   sign: { algorithm: "HS256" }
@@ -37,6 +40,7 @@ app.get("/ready", async (_request, reply) => {
 
 await registerAuthRoutes(app);
 await registerAdminRoutes(app);
+await registerMessagingRoutes(app);
 
 app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "NOT_FOUND" }));
 app.setErrorHandler((error, _request, reply) => {
