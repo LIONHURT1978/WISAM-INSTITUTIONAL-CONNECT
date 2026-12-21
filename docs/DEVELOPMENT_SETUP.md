@@ -18,7 +18,6 @@ psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_con
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0004_seed_permissions.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0005_messaging_and_files.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0006_offline_sync_feed.sql
-psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0006_offline_sync_feed.sql
 ```
 
 Use a dedicated PostgreSQL role with only the permissions the service needs for production.
