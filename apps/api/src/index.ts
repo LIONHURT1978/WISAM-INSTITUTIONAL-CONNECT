@@ -8,6 +8,7 @@ import { pool } from "./db.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerAdminRoutes } from "./admin.js";
 import { registerMessagingRoutes } from "./messaging.js";
+import { registerSyncRoutes } from "./sync.js";
 
 const app = Fastify({
   logger: true,
@@ -41,6 +42,7 @@ app.get("/ready", async (_request, reply) => {
 await registerAuthRoutes(app);
 await registerAdminRoutes(app);
 await registerMessagingRoutes(app);
+await registerSyncRoutes(app);
 
 app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "NOT_FOUND" }));
 app.setErrorHandler((error, _request, reply) => {
