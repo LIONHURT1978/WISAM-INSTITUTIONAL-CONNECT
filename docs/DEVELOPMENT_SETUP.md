@@ -16,6 +16,7 @@ psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_con
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0002_bootstrap_and_auth.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0003_username_case_insensitive.sql
 psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0004_seed_permissions.sql
+psql "postgresql://postgres:YOUR_PASSWORD@localhost:5432/wisam_institutional_connect" -f database/migrations/0005_messaging_and_files.sql
 ```
 
 Use a dedicated PostgreSQL role with only the permissions the service needs for production.
@@ -30,7 +31,7 @@ Example secret generation with Node.js:
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
-Set `DATABASE_URL` to the PostgreSQL connection string. The bootstrap setup secret is required only for first-run setup; keep it private and remove it from the service environment after the administrator is created.
+Set `DATABASE_URL` to the PostgreSQL connection string and `FILE_STORAGE_DIR` to a private directory with enough disk capacity for institutional attachments. Restrict filesystem access to the API service account and include this directory in encrypted backups. The bootstrap setup secret is required only for first-run setup; keep it private and remove it from the service environment after the administrator is created.
 
 ## Install and run
 
@@ -57,5 +58,6 @@ The setup screen appears only while `bootstrap_state.consumed_at` is null. Enter
 
 - The current login uses short-lived 15-minute bearer tokens held in application memory. Refresh-token rotation, persistent device sessions, and revocation lists are not implemented yet.
 - The first administrator dashboard screens now cover employee creation, department creation, role creation, permission selection, and audit history. Role permissions are catalogued and assigned to roles; fine-grained permission enforcement on individual employee actions is a later security milestone.
-- TLS, production hosting, migrations automation, Windows packaging, offline SQLite storage, peer-to-peer file transfer, and synchronization are not implemented yet.
+- Messaging now supports direct and group conversations with five-second polling, plus authenticated server-side file upload/download (25 MiB per file). It is not yet WebSocket push or peer-to-peer transfer.
+- End-to-end encryption, TLS deployment, production hosting, migrations automation, Windows packaging, offline SQLite storage, offline queues, and automatic multi-device synchronization are not implemented yet.
 - This repository has not yet been built or tested on a Windows machine. Treat it as development software, not production-ready software.
