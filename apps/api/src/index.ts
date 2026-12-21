@@ -3,6 +3,7 @@ import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import multipart from "@fastify/multipart";
+import cors from "@fastify/cors";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { registerAuthRoutes } from "./auth.js";
@@ -17,6 +18,11 @@ const app = Fastify({
 });
 
 await app.register(helmet);
+await app.register(cors, {
+  origin: config.CORS_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean),
+  methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Authorization", "Content-Type"]
+});
 await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
 await app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 10 } });
 await app.register(jwt, {
