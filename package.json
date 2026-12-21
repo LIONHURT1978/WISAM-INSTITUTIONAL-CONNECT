@@ -12,7 +12,9 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "desktop:dev": "npm --workspace @wisam-connect/desktop run tauri:dev",
+    "desktop:build": "npm --workspace @wisam-connect/desktop run tauri:build"
   },
   "engines": {
     "node": ">=22"
